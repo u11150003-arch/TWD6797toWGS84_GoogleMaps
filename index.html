@@ -3,133 +3,302 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>台灣坐標轉 Google Maps (全功能整合版)</title>
+  <meta name="description" content="台灣坐標系統轉換工具：支援截圖 OCR 辨識轉 Google Maps，以及 TWD97、TWD67 與 WGS84 經緯度六欄雙向即時互轉與 Excel 批次轉換。">
+  <title>台灣坐標轉換工具｜TWD97・TWD67・WGS84 與 Google Maps</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
   <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft JhengHei", sans-serif;
-      background: #f1f5f9;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      margin: 0;
-      padding: 20px;
+    :root {
+      --bg-page: #eef2f6;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-muted: #f1f5f9;
+      --border-default: #dce3ec;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --brand-600: #1d4ed8;
+      --brand-700: #1e40af;
+      --brand-50: #eff6ff;
+      --brand-100: #dbeafe;
+      --brand-200: #bfdbfe;
+      --emerald-600: #059669;
+      --emerald-700: #047857;
+      --emerald-50: #ecfdf5;
+      --emerald-200: #a7f3d0;
+      --amber-600: #d97706;
+      --amber-50: #fffbeb;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --shadow-card: 0 12px 32px -8px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
+      --font-sans: "Inter", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    * {
       box-sizing: border-box;
     }
-    .card {
-      background: #ffffff;
-      padding: 26px;
-      border-radius: 14px;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+
+    body {
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(37, 99, 235, 0.06), transparent 42%),
+        radial-gradient(circle at 88% 90%, rgba(5, 150, 105, 0.06), transparent 42%),
+        var(--bg-page);
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 16px 40px;
+      line-height: 1.5;
+    }
+
+    .app-shell {
       width: 100%;
-      max-width: 540px;
+      max-width: 680px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
     }
-    h2 {
-      margin-top: 0;
-      margin-bottom: 18px;
-      color: #0f172a;
+
+    .app-header {
+      padding: 22px 26px 16px;
+      border-bottom: 1px solid var(--border-default);
+      background: linear-gradient(180deg, #ffffff 0%, #f9fbfd 100%);
+    }
+
+    .app-header h1 {
+      margin: 0 0 4px;
       font-size: 20px;
-      text-align: center;
       font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      text-align: center;
     }
+
+    .app-subtitle {
+      margin: 0 0 16px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Main Tabs */
+    .tab-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-muted);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border-default);
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      background: var(--bg-surface);
+      color: var(--brand-600);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    .tab-panel {
+      display: none;
+      padding: 22px 26px 26px;
+      animation: fadeSlide 0.18s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Common Form Elements */
     .form-group {
       margin-bottom: 14px;
     }
+
     label {
-      display: block;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
       margin-bottom: 6px;
-      font-size: 13.5px;
+      font-size: 13px;
       color: #334155;
       font-weight: 600;
     }
+
     .label-badge {
       display: inline-block;
-      background: #e0e7ff;
-      color: #3730a3;
+      background: var(--brand-50);
+      color: var(--brand-700);
+      border: 1px solid var(--brand-100);
       font-size: 11px;
-      padding: 2px 6px;
-      border-radius: 4px;
-      margin-left: 4px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 5px;
     }
-    input, select {
+
+    input[type="text"],
+    select,
+    textarea {
       width: 100%;
       padding: 10px 12px;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 15px;
-      box-sizing: border-box;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 14.5px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      background: var(--bg-surface);
       outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
     }
-    input:focus, select:focus {
-      border-color: #2563eb;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+
+    select {
+      font-family: var(--font-sans);
+      cursor: pointer;
     }
+
+    input[type="text"]::placeholder,
+    textarea::placeholder {
+      color: #94a3b8;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    input[type="text"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--brand-600);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.13);
+    }
+
     .row {
-      display: flex;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 12px;
     }
-    .row .form-group {
-      flex: 1;
-    }
+
+    /* Tab 1: Photo OCR to Google Maps */
     .ocr-dropzone {
       border: 2px dashed #94a3b8;
-      background: #f8fafc;
-      border-radius: 8px;
-      padding: 14px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      padding: 15px 14px;
       text-align: center;
       margin-bottom: 14px;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: border-color 0.2s, background-color 0.2s;
     }
+
     .ocr-dropzone:hover {
-      border-color: #2563eb;
-      background: #eff6ff;
+      border-color: var(--brand-600);
+      background: var(--brand-50);
     }
+
     .ocr-dropzone p {
       margin: 0;
       font-size: 13px;
-      color: #64748b;
+      color: var(--text-secondary);
     }
+
+    .ocr-dropzone .sub-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
     .ocr-dropzone .highlight {
       font-weight: 700;
-      color: #2563eb;
+      color: var(--brand-600);
     }
+
     #ocrStatus {
       font-size: 12px;
-      color: #d97706;
-      margin-top: 6px;
+      color: var(--amber-600);
+      margin-top: 8px;
       font-weight: 600;
       display: none;
     }
+
     .preview-box {
-      background: #eff6ff;
-      border: 1.5px solid #bfdbfe;
-      border-radius: 8px;
+      background: var(--brand-50);
+      border: 1.5px solid var(--brand-200);
+      border-radius: var(--radius-md);
       padding: 12px;
       margin-bottom: 14px;
       display: none;
     }
+
     .preview-title {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
-      color: #1e40af;
+      color: var(--brand-700);
       margin-bottom: 8px;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
+
+    .preview-replace {
+      font-size: 11.5px;
+      color: var(--brand-600);
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
     .preview-img-wrap {
       background: #ffffff;
       border: 1px solid #93c5fd;
       padding: 10px;
       border-radius: 6px;
-      text-align: center;
       display: flex;
       justify-content: center;
       align-items: center;
       overflow-x: auto;
     }
+
     .preview-img-wrap img {
       max-width: 100%;
       height: auto;
@@ -139,174 +308,834 @@
       image-rendering: -webkit-optimize-contrast;
       image-rendering: crisp-edges;
     }
-    button.btn-convert {
+
+    .btn-primary {
       width: 100%;
-      padding: 12px;
-      background: #2563eb;
+      padding: 11px 16px;
+      background: var(--brand-600);
       color: #ffffff;
       border: none;
-      border-radius: 8px;
-      font-size: 16px;
-      font-weight: bold;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 700;
       cursor: pointer;
+      transition: background-color 0.16s ease, transform 0.1s ease;
     }
-    button.btn-convert:hover {
-      background: #1d4ed8;
+
+    .btn-primary:hover {
+      background: var(--brand-700);
     }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
     .result-box {
-      margin-top: 20px;
+      margin-top: 18px;
       padding: 16px;
-      background: #f8fafc;
-      border: 1.5px solid #e2e8f0;
-      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border-default);
+      border-radius: var(--radius-md);
       display: none;
     }
+
     .coord-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
       margin-bottom: 12px;
     }
+
     .coord-card {
-      background: #ffffff;
-      padding: 8px 10px;
-      border-radius: 6px;
-      border: 1px solid #e2e8f0;
+      background: var(--bg-surface);
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-default);
     }
+
     .coord-card .title {
-      font-size: 11px;
-      color: #64748b;
+      font-size: 11.5px;
+      color: var(--text-muted);
       font-weight: 600;
       margin-bottom: 2px;
     }
+
     .coord-card .val {
-      font-size: 14px;
+      font-size: 14.5px;
       font-weight: 700;
-      color: #0f172a;
-      font-family: Consolas, monospace;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
     }
+
     .maps-section {
-      background: #ecfdf5;
-      border: 1.5px solid #a7f3d0;
-      padding: 12px;
-      border-radius: 8px;
+      background: var(--emerald-50);
+      border: 1.5px solid var(--emerald-200);
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
       margin-top: 10px;
     }
+
     .maps-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 6px;
     }
+
     .maps-title {
       font-size: 13px;
       font-weight: 700;
       color: #065f46;
     }
+
     .maps-val {
       font-size: 16px;
-      font-weight: 800;
+      font-weight: 700;
       color: #064e3b;
-      font-family: Consolas, monospace;
+      font-family: var(--font-mono);
       margin-bottom: 10px;
     }
+
     .actions {
       display: flex;
       gap: 10px;
+      flex-wrap: wrap;
     }
+
     .btn-action {
       flex: 1;
-      padding: 9px;
-      font-size: 13.5px;
-      font-weight: 700;
-      border-radius: 6px;
+      min-width: 120px;
+      padding: 9px 12px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
       cursor: pointer;
       text-align: center;
       text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
     }
+
     .btn-copy {
-      background: #059669;
-      color: #fff;
-      border: none;
+      background: var(--emerald-600);
+      color: #ffffff;
+      border: 1.5px solid var(--emerald-600);
     }
+
+    .btn-copy:hover {
+      background: var(--emerald-700);
+      border-color: var(--emerald-700);
+    }
+
     .btn-open {
       background: #ffffff;
-      color: #1e293b;
-      border: 1.5px solid #cbd5e1;
+      color: var(--text-primary);
+      border: 1.5px solid var(--border-strong);
+    }
+
+    .btn-open:hover {
+      border-color: var(--brand-600);
+      color: var(--brand-600);
+    }
+
+    .btn-open.disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .btn-ghost {
+      background: var(--bg-muted);
+      color: var(--text-secondary);
+      border: 1.5px solid var(--border-default);
+      flex: 0 0 auto;
+      min-width: auto;
+      padding: 9px 14px;
+    }
+
+    .btn-ghost:hover {
+      background: #e2e8f0;
+      color: var(--text-primary);
+    }
+
+    /* Tab 2: Bidirectional 6-Field Converter */
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .submode-switch {
+      display: inline-flex;
+      background: var(--bg-muted);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border-default);
+    }
+
+    .submode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .submode-btn.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .precision-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .precision-control select {
+      width: auto;
+      padding: 5px 9px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    .hint-banner {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .crs-block {
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border-default);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .crs-block.is-source {
+      background: #f5f9ff;
+      border-color: #93c5fd;
+    }
+
+    .crs-block.is-filled input[type="text"] {
+      background: #ffffff;
+      color: #065f46;
+      font-weight: 600;
+    }
+
+    .crs-block-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .crs-block-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .crs-epsg {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      display: none;
+    }
+
+    .crs-block.is-source .status-pill.pill-source {
+      display: inline-block;
+      background: var(--brand-100);
+      color: var(--brand-700);
+    }
+
+    .crs-block.is-filled .status-pill.pill-filled {
+      display: inline-block;
+      background: var(--emerald-50);
+      color: var(--emerald-700);
+      border: 1px solid var(--emerald-200);
+    }
+
+    .btn-mini-copy {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-mini-copy:hover {
+      border-color: var(--brand-600);
+      color: var(--brand-600);
+    }
+
+    .crs-block .form-group {
+      margin-bottom: 0;
+    }
+
+    .excel-summary-bar {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+    }
+
+    .excel-preview-line {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    /* Batch Excel Mode */
+    .submode-panel {
+      display: none;
+    }
+
+    .submode-panel.active {
+      display: block;
+    }
+
+    .batch-textarea {
+      min-height: 116px;
+      resize: vertical;
+      line-height: 1.55;
+      font-size: 13px;
+    }
+
+    .batch-table-wrap {
+      margin-top: 14px;
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-sm);
+      overflow-x: auto;
+      background: var(--bg-surface);
+      display: none;
+    }
+
+    table.batch-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.batch-table th {
+      background: #1e3a8a;
+      color: #ffffff;
+      font-weight: 600;
+      text-align: right;
+      padding: 8px 10px;
+      white-space: nowrap;
+      border-right: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    table.batch-table th:last-child {
+      border-right: none;
+    }
+
+    table.batch-table td {
+      font-family: var(--font-mono);
+      text-align: right;
+      padding: 7px 10px;
+      border-top: 1px solid var(--border-default);
+      border-right: 1px solid #eef2f7;
+      white-space: nowrap;
+    }
+
+    table.batch-table td:last-child {
+      border-right: none;
+    }
+
+    table.batch-table tbody tr:nth-child(even) {
+      background: var(--bg-subtle);
+    }
+
+    .batch-meta {
+      margin-top: 10px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 560px) {
+      body {
+        padding: 14px 10px 28px;
+      }
+      .app-header {
+        padding: 18px 16px 14px;
+      }
+      .tab-panel {
+        padding: 18px 16px 20px;
+      }
+      .row,
+      .coord-grid {
+        grid-template-columns: 1fr;
+      }
+      .tab-btn {
+        font-size: 12.5px;
+        padding: 9px 8px;
+      }
     }
   </style>
 </head>
 <body>
 
-<div class="card">
-  <h2>TWD67 / 97 / WGS84 轉 Google Maps 工具</h2>
+<main class="app-shell">
+  <header class="app-header">
+    <h1>台灣坐標轉換工具</h1>
+    <p class="app-subtitle">TWD97・TWD67・WGS84 經緯度互轉 ＆ 截圖辨識轉 Google Maps</p>
 
-  <div class="form-group">
-    <label>1. 來源坐標系統</label>
-    <select id="sourceCrs" onchange="updateLabels()">
-      <option value="TWD97">TWD97 / 二度分帶 (EPSG:3826)</option>
-      <option value="TWD67">TWD67 / 二度分帶 (EPSG:3828)</option>
-      <option value="WGS84">WGS84 / 經緯度 (Decimal Degrees)</option>
-    </select>
-  </div>
+    <nav class="tab-nav" role="tablist" aria-label="功能分頁">
+      <button type="button" class="tab-btn active" id="tabBtnMap" role="tab" aria-selected="true" aria-controls="panelMap" onclick="switchTab('map')">
+        📷 照片坐標轉 Google Maps
+      </button>
+      <button type="button" class="tab-btn" id="tabBtnBidir" role="tab" aria-selected="false" aria-controls="panelBidir" onclick="switchTab('bidir')">
+        🔄 六欄坐標雙向互轉
+      </button>
+    </nav>
+  </header>
 
-  <div class="ocr-dropzone" id="dropArea" onclick="document.getElementById('fileInput').click()">
-    <p>📷 <span class="highlight">點此選擇截圖</span> 或直接按 <span class="highlight">Ctrl + V</span> 貼上</p>
-    <p style="font-size:11px; margin-top:3px;">支援 ArcMap 截圖（公尺坐標或經緯度皆可）自動辨識與放大核對</p>
-    <div id="ocrStatus">正在辨識圖片坐標中，請稍候...</div>
-    <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleFileSelect(event)">
-  </div>
-
-  <div class="preview-box" id="previewBox">
-    <div class="preview-title">
-      <span>📷 原始截圖對照（核對數值是否精確）</span>
-      <span style="font-size:11px; color:#2563eb; cursor:pointer;" onclick="document.getElementById('fileInput').click()">更換截圖</span>
-    </div>
-    <div class="preview-img-wrap">
-      <img id="previewImg" src="" alt="原始截圖">
-    </div>
-  </div>
-
-  <div class="row">
+  <!-- ==================== 分頁 1：原先照片坐標轉換至 Google Maps ==================== -->
+  <section id="panelMap" class="tab-panel active" role="tabpanel" aria-labelledby="tabBtnMap">
     <div class="form-group">
-      <label id="labelX">TWD97 X 坐標 (橫坐標)<span class="label-badge">約6碼</span></label>
-      <input type="text" id="coordX" placeholder="例: 200879.873" oninput="convertCoordinates()">
-    </div>
-    <div class="form-group">
-      <label id="labelY">TWD97 Y 坐標 (縱坐標)<span class="label-badge">約7碼</span></label>
-      <input type="text" id="coordY" placeholder="例: 2618427.424" oninput="convertCoordinates()">
-    </div>
-  </div>
-
-  <button class="btn-convert" onclick="convertCoordinates()">一鍵轉換</button>
-
-  <div class="result-box" id="resultBox">
-    <div class="coord-grid">
-      <div class="coord-card">
-        <div class="title">WGS84 X 座標 (經度 Lon)</div>
-        <div class="val" id="valLon">--</div>
-      </div>
-      <div class="coord-card">
-        <div class="title">WGS84 Y 座標 (緯度 Lat)</div>
-        <div class="val" id="valLat">--</div>
-      </div>
+      <label for="sourceCrs">1. 來源坐標系統</label>
+      <select id="sourceCrs" onchange="updateLabels()">
+        <option value="TWD97">TWD97 / 二度分帶 (EPSG:3826)</option>
+        <option value="TWD67">TWD67 / 二度分帶 (EPSG:3828)</option>
+        <option value="WGS84">WGS84 / 經緯度 (Decimal Degrees)</option>
+      </select>
     </div>
 
-    <div class="maps-section">
-      <div class="maps-header">
-        <span class="maps-title">Google Maps 搜尋格式</span>
-        <span style="font-size:11px; color:#047857;">格式: 緯度, 經度</span>
+    <div class="ocr-dropzone" id="dropArea" onclick="document.getElementById('fileInput').click()">
+      <p>📷 <span class="highlight">點此選擇截圖</span> 或直接按 <span class="highlight">Ctrl + V</span> 貼上</p>
+      <p class="sub-hint">支援 ArcMap 截圖（公尺坐標或經緯度皆可）自動辨識與放大核對</p>
+      <div id="ocrStatus">正在辨識圖片坐標中，請稍候...</div>
+      <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleFileSelect(event)">
+    </div>
+
+    <div class="preview-box" id="previewBox">
+      <div class="preview-title">
+        <span>📷 原始截圖對照（核對數值是否精確）</span>
+        <span class="preview-replace" onclick="document.getElementById('fileInput').click()">更換截圖</span>
       </div>
-      <div class="maps-val" id="mapsFormatText">--</div>
-      <div class="actions">
-        <button class="btn-action btn-copy" id="copyBtn" onclick="copyResult()">一鍵複製格式</button>
-        <a class="btn-action btn-open" id="openMapsBtn" target="_blank" rel="noopener noreferrer">直接開啟 Google 地圖</a>
+      <div class="preview-img-wrap">
+        <img id="previewImg" src="" alt="原始截圖">
       </div>
     </div>
-  </div>
-</div>
+
+    <div class="row">
+      <div class="form-group">
+        <label for="coordX" id="labelX">TWD97 X 坐標 (橫坐標)<span class="label-badge">約6碼</span></label>
+        <input type="text" id="coordX" placeholder="例: 200879.873" oninput="convertCoordinates()">
+      </div>
+      <div class="form-group">
+        <label for="coordY" id="labelY">TWD97 Y 坐標 (縱坐標)<span class="label-badge">約7碼</span></label>
+        <input type="text" id="coordY" placeholder="例: 2618427.424" oninput="convertCoordinates()">
+      </div>
+    </div>
+
+    <button type="button" class="btn-primary" onclick="convertCoordinates()">一鍵轉換</button>
+
+    <div class="result-box" id="resultBox">
+      <div class="coord-grid">
+        <div class="coord-card">
+          <div class="title">WGS84 X 座標 (經度 Lon)</div>
+          <div class="val" id="valLon">--</div>
+        </div>
+        <div class="coord-card">
+          <div class="title">WGS84 Y 座標 (緯度 Lat)</div>
+          <div class="val" id="valLat">--</div>
+        </div>
+      </div>
+
+      <div class="maps-section">
+        <div class="maps-header">
+          <span class="maps-title">Google Maps 搜尋格式</span>
+          <span style="font-size:11px; color:#047857;">格式: 緯度, 經度</span>
+        </div>
+        <div class="maps-val" id="mapsFormatText">--</div>
+        <div class="actions">
+          <button type="button" class="btn-action btn-copy" id="copyBtn" onclick="copyResult()">一鍵複製格式</button>
+          <a class="btn-action btn-open" id="openMapsBtn" target="_blank" rel="noopener noreferrer">直接開啟 Google 地圖</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 分頁 2：TWD97 / TWD67 / 經緯度 六欄雙向自動填入 ==================== -->
+  <section id="panelBidir" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnBidir">
+    <div class="toolbar-row">
+      <div class="submode-switch" role="tablist" aria-label="互轉模式">
+        <button type="button" class="submode-btn active" id="subBtnSingle" onclick="switchBidirMode('single')">單筆即時自動填入</button>
+        <button type="button" class="submode-btn" id="subBtnBatch" onclick="switchBidirMode('batch')">Excel 多筆批次轉換</button>
+      </div>
+
+      <div class="precision-control">
+        <label for="tm2Precision" style="margin:0; font-size:12px;">平面坐標位數</label>
+        <select id="tm2Precision" onchange="onPrecisionChange()">
+          <option value="0" selected>整數 (0碼)</option>
+          <option value="2">小數 2 碼</option>
+          <option value="3">小數 3 碼</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 單筆即時自動填入 -->
+    <div id="bidirSinglePanel" class="submode-panel active">
+      <div class="hint-banner">
+        <span>💡</span>
+        <span>輸入任意一組坐標（支援直接從 Excel 複製兩欄貼上），其餘四欄將自動換算填入。經度固定小數 5 碼、緯度固定小數 6 碼。</span>
+      </div>
+
+      <!-- 1. TWD97 -->
+      <div class="crs-block" id="blockTwd97">
+        <div class="crs-block-header">
+          <div class="crs-block-title">
+            <span>TWD97 二度分帶</span>
+            <span class="crs-epsg">EPSG:3826</span>
+            <span class="status-pill pill-source">輸入來源</span>
+            <span class="status-pill pill-filled">已自動填入</span>
+          </div>
+          <button type="button" class="btn-mini-copy" id="copyPairTwd97" onclick="copyPair('twd97', this)">複製此組</button>
+        </div>
+        <div class="row">
+          <div class="form-group">
+            <label for="bidirTwd97E">TWD97_E <span class="label-badge">約6碼</span></label>
+            <input type="text" id="bidirTwd97E" placeholder="例: 263378" oninput="onBidirInput('twd97')" onpaste="handlePairPaste(event, 'twd97')">
+          </div>
+          <div class="form-group">
+            <label for="bidirTwd97N">TWD97_N <span class="label-badge">約7碼</span></label>
+            <input type="text" id="bidirTwd97N" placeholder="例: 2752707" oninput="onBidirInput('twd97')" onpaste="handlePairPaste(event, 'twd97')">
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. TWD67 -->
+      <div class="crs-block" id="blockTwd67">
+        <div class="crs-block-header">
+          <div class="crs-block-title">
+            <span>TWD67 二度分帶</span>
+            <span class="crs-epsg">EPSG:3828</span>
+            <span class="status-pill pill-source">輸入來源</span>
+            <span class="status-pill pill-filled">已自動填入</span>
+          </div>
+          <button type="button" class="btn-mini-copy" id="copyPairTwd67" onclick="copyPair('twd67', this)">複製此組</button>
+        </div>
+        <div class="row">
+          <div class="form-group">
+            <label for="bidirTwd67E">TWD67_E <span class="label-badge">約6碼</span></label>
+            <input type="text" id="bidirTwd67E" placeholder="例: 262548" oninput="onBidirInput('twd67')" onpaste="handlePairPaste(event, 'twd67')">
+          </div>
+          <div class="form-group">
+            <label for="bidirTwd67N">TWD67_N <span class="label-badge">約7碼</span></label>
+            <input type="text" id="bidirTwd67N" placeholder="例: 2752915" oninput="onBidirInput('twd67')" onpaste="handlePairPaste(event, 'twd67')">
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. WGS84 經度 / 緯度 -->
+      <div class="crs-block" id="blockWgs84">
+        <div class="crs-block-header">
+          <div class="crs-block-title">
+            <span>WGS84 經緯度</span>
+            <span class="crs-epsg">EPSG:4326</span>
+            <span class="status-pill pill-source">輸入來源</span>
+            <span class="status-pill pill-filled">已自動填入</span>
+          </div>
+          <button type="button" class="btn-mini-copy" id="copyPairWgs84" onclick="copyPair('wgs84', this)">複製此組</button>
+        </div>
+        <div class="row">
+          <div class="form-group">
+            <label for="bidirLon">經度latitude <span class="label-badge">小數點後5碼</span></label>
+            <input type="text" id="bidirLon" placeholder="例: 121.13241" oninput="onBidirInput('wgs84')" onpaste="handlePairPaste(event, 'wgs84')">
+          </div>
+          <div class="form-group">
+            <label for="bidirLat">緯度longitude <span class="label-badge">小數點後6碼</span></label>
+            <input type="text" id="bidirLat" placeholder="例: 24.881934" oninput="onBidirInput('wgs84')" onpaste="handlePairPaste(event, 'wgs84')">
+          </div>
+        </div>
+      </div>
+
+      <div class="excel-summary-bar">
+        <div style="font-size:12px; font-weight:600; color:#475569; margin-bottom:6px;">
+          Excel 六欄輸出預覽（TWD97_E / TWD97_N / TWD67_E / TWD67_N / 經度latitude / 緯度longitude）
+        </div>
+        <div class="excel-preview-line" id="bidirExcelPreview">請於上方任一坐標組輸入數值...</div>
+        <div class="actions">
+          <button type="button" class="btn-action btn-copy" id="copyAllSixBtn" onclick="copyAllSixColumns()">複製整列 (Excel 6 欄)</button>
+          <a class="btn-action btn-open disabled" id="bidirMapsBtn" href="#" target="_blank" rel="noopener noreferrer">在 Google 地圖檢視</a>
+          <button type="button" class="btn-action btn-ghost" onclick="clearBidirFields()">清空</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Excel 多筆批次轉換 -->
+    <div id="bidirBatchPanel" class="submode-panel">
+      <div class="form-group">
+        <label for="batchSourceType">輸入欄位來源</label>
+        <select id="batchSourceType" onchange="runBatchConvert()">
+          <option value="twd97">TWD97_E, TWD97_N（貼上兩欄）</option>
+          <option value="twd67">TWD67_E, TWD67_N（貼上兩欄）</option>
+          <option value="wgs84">經度latitude, 緯度longitude（貼上兩欄）</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="batchInput">從 Excel 複製多筆兩欄資料貼於此處（支援 Tab、逗號或空白分隔）</label>
+        <textarea id="batchInput" class="batch-textarea" placeholder="263378	2752707&#10;274779	2748393&#10;288185	2764919&#10;280185	2772574" oninput="runBatchConvert()"></textarea>
+      </div>
+
+      <div class="batch-meta" id="batchMeta">
+        <span id="batchCountText">共轉換 0 筆</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-mini-copy" id="copyBatchNoHeaderBtn" onclick="copyBatchResult(false)" style="background:#059669; color:#fff; border-color:#059669;">複製結果 (不含標題)</button>
+          <button type="button" class="btn-mini-copy" id="copyBatchWithHeaderBtn" onclick="copyBatchResult(true)">複製含標題 (6欄)</button>
+          <button type="button" class="btn-mini-copy" onclick="clearBatch()">清空</button>
+        </div>
+      </div>
+
+      <div class="batch-table-wrap" id="batchTableWrap">
+        <table class="batch-table">
+          <thead>
+            <tr>
+              <th>TWD97_E</th>
+              <th>TWD97_N</th>
+              <th>TWD67_E</th>
+              <th>TWD67_N</th>
+              <th>經度latitude</th>
+              <th>緯度longitude</th>
+            </tr>
+          </thead>
+          <tbody id="batchTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
 
 <script>
+  // ==================== 狀態管理與分頁切換 ====================
+  let activeTab = 'map';
+  let activeBidirSource = null; // 'twd97' | 'twd67' | 'wgs84' | null
+  let lastBatchRows = [];
+
+  function switchTab(tabName) {
+    activeTab = tabName;
+    const isMap = tabName === 'map';
+
+    document.getElementById('tabBtnMap').classList.toggle('active', isMap);
+    document.getElementById('tabBtnMap').setAttribute('aria-selected', String(isMap));
+    document.getElementById('panelMap').classList.toggle('active', isMap);
+
+    document.getElementById('tabBtnBidir').classList.toggle('active', !isMap);
+    document.getElementById('tabBtnBidir').setAttribute('aria-selected', String(!isMap));
+    document.getElementById('panelBidir').classList.toggle('active', !isMap);
+  }
+
+  function switchBidirMode(mode) {
+    const isSingle = mode === 'single';
+    document.getElementById('subBtnSingle').classList.toggle('active', isSingle);
+    document.getElementById('subBtnBatch').classList.toggle('active', !isSingle);
+    document.getElementById('bidirSinglePanel').classList.toggle('active', isSingle);
+    document.getElementById('bidirBatchPanel').classList.toggle('active', !isSingle);
+  }
+
+  // ==================== 核心坐標轉換數學公式 ====================
+  // 台灣 TWD67 <-> TWD97 標準四參數轉換 (內政部參數)
+  const TWD_A = 0.00001549;
+  const TWD_B = 0.000006521;
+
+  function twd67ToTwd97(x67, y67) {
+    return {
+      x: x67 + 807.8 + TWD_A * x67 + TWD_B * y67,
+      y: y67 - 248.6 + TWD_A * y67 - TWD_B * x67
+    };
+  }
+
+  function twd97ToTwd67(x97, y97) {
+    const dx = x97 - 807.8;
+    const dy = y97 + 248.6;
+    const det = (1 + TWD_A) * (1 + TWD_A) + TWD_B * TWD_B;
+    return {
+      x: ((1 + TWD_A) * dx - TWD_B * dy) / det,
+      y: (TWD_B * dx + (1 + TWD_A) * dy) / det
+    };
+  }
+
+  // TWD97 TM2 (EPSG:3826) -> WGS84 經緯度 (回傳數值 { lon, lat })
+  function twd97ToWgs84Num(x, y) {
+    const a = 6378137.0, b = 6356752.314245;
+    const lon0 = 121.0 * Math.PI / 180.0, k0 = 0.9999, dx = 250000.0;
+    const e = Math.sqrt(1 - Math.pow(b / a, 2));
+    const e2 = Math.pow(e, 2) / (1 - Math.pow(e, 2));
+
+    const xDiff = x - dx, M = y / k0;
+    const mu = M / (a * (1 - Math.pow(e, 2) / 4 - 3 * Math.pow(e, 4) / 64 - 5 * Math.pow(e, 6) / 256));
+    const e1 = (1 - Math.sqrt(1 - Math.pow(e, 2))) / (1 + Math.sqrt(1 - Math.pow(e, 2)));
+
+    const J1 = 3 * e1 / 2 - 27 * Math.pow(e1, 3) / 32;
+    const J2 = 21 * Math.pow(e1, 2) / 16 - 55 * Math.pow(e1, 4) / 32;
+    const J3 = 151 * Math.pow(e1, 3) / 96;
+    const J4 = 1097 * Math.pow(e1, 4) / 512;
+    const fp = mu + J1 * Math.sin(2 * mu) + J2 * Math.sin(4 * mu) + J3 * Math.sin(6 * mu) + J4 * Math.sin(8 * mu);
+
+    const C1 = e2 * Math.pow(Math.cos(fp), 2), T1 = Math.pow(Math.tan(fp), 2);
+    const R1 = a * (1 - Math.pow(e, 2)) / Math.pow(1 - Math.pow(e * Math.sin(fp), 2), 1.5);
+    const N1 = a / Math.sqrt(1 - Math.pow(e * Math.sin(fp), 2));
+    const D = xDiff / (N1 * k0);
+
+    const Q1 = N1 * Math.tan(fp) / R1, Q2 = Math.pow(D, 2) / 2;
+    const Q3 = (5 + 3 * T1 + 10 * C1 - 4 * Math.pow(C1, 2) - 9 * e2) * Math.pow(D, 4) / 24;
+    const Q4 = (61 + 90 * T1 + 298 * C1 + 45 * Math.pow(T1, 2) - 3 * Math.pow(C1, 2) - 252 * e2) * Math.pow(D, 6) / 720;
+    const latRad = fp - Q1 * (Q2 - Q3 + Q4);
+
+    const Q5 = D, Q6 = (1 + 2 * T1 + C1) * Math.pow(D, 3) / 6;
+    const Q7 = (5 - 2 * C1 + 28 * T1 - 3 * Math.pow(C1, 2) + 8 * e2 + 24 * Math.pow(T1, 2)) * Math.pow(D, 5) / 120;
+    const lonRad = lon0 + (Q5 - Q6 + Q7) / Math.cos(fp);
+
+    return {
+      lon: lonRad * 180.0 / Math.PI,
+      lat: latRad * 180.0 / Math.PI
+    };
+  }
+
+  // WGS84 經緯度 -> TWD97 TM2 (EPSG:3826)
+  function wgs84ToTwd97(lonDeg, latDeg) {
+    const a = 6378137.0, b = 6356752.314245;
+    const lon0 = 121.0 * Math.PI / 180.0, k0 = 0.9999, dx = 250000.0;
+    const e2 = (a * a - b * b) / (a * a);
+    const ep2 = e2 / (1 - e2);
+
+    const lat = latDeg * Math.PI / 180.0;
+    const lon = lonDeg * Math.PI / 180.0;
+
+    const sinLat = Math.sin(lat);
+    const cosLat = Math.cos(lat);
+    const tanLat = Math.tan(lat);
+
+    const N = a / Math.sqrt(1 - e2 * sinLat * sinLat);
+    const T = tanLat * tanLat;
+    const C = ep2 * cosLat * cosLat;
+    const A = cosLat * (lon - lon0);
+
+    const M = a * (
+      (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256) * lat
+      - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 * e2 * e2 / 1024) * Math.sin(2 * lat)
+      + (15 * e2 * e2 / 256 + 45 * e2 * e2 * e2 / 1024) * Math.sin(4 * lat)
+      - (35 * e2 * e2 * e2 / 3072) * Math.sin(6 * lat)
+    );
+
+    const x = dx + k0 * N * (
+      A
+      + (1 - T + C) * Math.pow(A, 3) / 6
+      + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * Math.pow(A, 5) / 120
+    );
+
+    const y = k0 * (
+      M + N * tanLat * (
+        A * A / 2
+        + (5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4) / 24
+        + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * Math.pow(A, 6) / 720
+      )
+    );
+
+    return { x, y };
+  }
+
+  function tm2ToWgs84(x, y, isTwd67) {
+    let curX = x, curY = y;
+    if (isTwd67) {
+      const p97 = twd67ToTwd97(x, y);
+      curX = p97.x;
+      curY = p97.y;
+    }
+    const res = twd97ToWgs84Num(curX, curY);
+    return {
+      lat: res.lat.toFixed(7),
+      lon: res.lon.toFixed(7)
+    };
+  }
+
+  function parseCleanNumber(str) {
+    if (typeof str !== 'string') return NaN;
+    const cleaned = str.replace(/,/g, '').trim();
+    if (cleaned === '' || !/^-?\d+(?:\.\d+)?$/.test(cleaned)) return NaN;
+    return parseFloat(cleaned);
+  }
+
+  function formatTm2(val) {
+    const decimals = parseInt(document.getElementById('tm2Precision').value, 10) || 0;
+    return decimals === 0 ? String(Math.round(val)) : val.toFixed(decimals);
+  }
+
+  function copyWithFeedback(text, btn, doneLabel) {
+    if (!text) return;
+    const orig = btn.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.innerText = doneLabel || '已複製！';
+      setTimeout(() => { btn.innerText = orig; }, 1800);
+    });
+  }
+
+  // ==================== 分頁 1：照片坐標轉 Google Maps ====================
   function updateLabels() {
     const crs = document.getElementById('sourceCrs').value;
     if (crs === 'WGS84') {
@@ -324,7 +1153,9 @@
   }
 
   window.addEventListener('paste', function(e) {
+    if (activeTab !== 'map') return;
     const items = (e.clipboardData || window.clipboardData).items;
+    if (!items) return;
     for (let i = 0; i < items.length; i++) {
       if (items[i].type.indexOf('image') !== -1) {
         processImage(items[i].getAsFile());
@@ -354,9 +1185,9 @@
         const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const d = imgData.data;
         for (let i = 0; i < d.length; i += 4) {
-          const lum = 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];
+          const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
           const color = lum < 150 ? 0 : 255;
-          d[i] = d[i+1] = d[i+2] = color;
+          d[i] = d[i + 1] = d[i + 2] = color;
         }
         ctx.putImageData(imgData, 0, 0);
         resolve(canvas.toDataURL('image/png'));
@@ -381,7 +1212,7 @@
       const worker = await Tesseract.createWorker();
       await worker.loadLanguage('eng');
       await worker.initialize('eng');
-      
+
       await worker.setParameters({
         tessedit_char_whitelist: '0123456789. MetersDecimalDegrees',
         tessedit_pageseg_mode: '7'
@@ -424,7 +1255,7 @@
       if (xMatch && yMatch) {
         const parsedX = xMatch[2] ? `${xMatch[1]}.${xMatch[2]}` : xMatch[1];
         const parsedY = yMatch[2] ? `${yMatch[1]}.${yMatch[2]}` : yMatch[1];
-        
+
         if (document.getElementById('sourceCrs').value === 'WGS84') {
           document.getElementById('sourceCrs').value = 'TWD97';
           updateLabels();
@@ -442,46 +1273,9 @@
     }
   }
 
-  function tm2ToWgs84(x, y, isTwd67) {
-    let curX = x, curY = y;
-    if (isTwd67) { curX += 828.0; curY -= 206.0; }
-
-    const a = 6378137.0, b = 6356752.314245;
-    const lon0 = 121.0 * Math.PI / 180.0, k0 = 0.9999, dx = 250000.0;
-    const e = Math.sqrt(1 - Math.pow(b / a, 2));
-    const e2 = Math.pow(e, 2) / (1 - Math.pow(e, 2));
-
-    const xDiff = curX - dx, M = curY / k0;
-    const mu = M / (a * (1 - Math.pow(e, 2)/4 - 3*Math.pow(e, 4)/64 - 5*Math.pow(e, 6)/256));
-    const e1 = (1 - Math.sqrt(1 - Math.pow(e, 2))) / (1 + Math.sqrt(1 - Math.pow(e, 2)));
-
-    const J1 = 3*e1/2 - 27*Math.pow(e1, 3)/32, J2 = 21*Math.pow(e1, 2)/16 - 55*Math.pow(e1, 4)/32;
-    const J3 = 151*Math.pow(e1, 3)/96, J4 = 1097*Math.pow(e1, 4)/512;
-    const fp = mu + J1*Math.sin(2*mu) + J2*Math.sin(4*mu) + J3*Math.sin(6*mu) + J4*Math.sin(8*mu);
-
-    const C1 = e2 * Math.pow(Math.cos(fp), 2), T1 = Math.pow(Math.tan(fp), 2);
-    const R1 = a * (1 - Math.pow(e, 2)) / Math.pow(1 - Math.pow(e * Math.sin(fp), 2), 1.5);
-    const N1 = a / Math.sqrt(1 - Math.pow(e * Math.sin(fp), 2));
-    const D = xDiff / (N1 * k0);
-
-    const Q1 = N1 * Math.tan(fp) / R1, Q2 = Math.pow(D, 2) / 2;
-    const Q3 = (5 + 3*T1 + 10*C1 - 4*Math.pow(C1, 2) - 9*e2) * Math.pow(D, 4) / 24;
-    const Q4 = (61 + 90*T1 + 298*C1 + 45*Math.pow(T1, 2) - 3*Math.pow(C1, 2) - 252*e2) * Math.pow(D, 6) / 720;
-    const latRad = fp - Q1 * (Q2 - Q3 + Q4);
-
-    const Q5 = D, Q6 = (1 + 2*T1 + C1) * Math.pow(D, 3) / 6;
-    const Q7 = (5 - 2*C1 + 28*T1 - 3*Math.pow(C1, 2) + 8*e2 + 24*Math.pow(T1, 2)) * Math.pow(D, 5) / 120;
-    const lonRad = lon0 + (Q5 - Q6 + Q7) / Math.cos(fp);
-
-    return {
-      lat: (latRad * 180.0 / Math.PI).toFixed(7),
-      lon: (lonRad * 180.0 / Math.PI).toFixed(7)
-    };
-  }
-
   function convertCoordinates() {
-    const x = parseFloat(document.getElementById('coordX').value);
-    const y = parseFloat(document.getElementById('coordY').value);
+    const x = parseCleanNumber(document.getElementById('coordX').value);
+    const y = parseCleanNumber(document.getElementById('coordY').value);
     const crsType = document.getElementById('sourceCrs').value;
 
     if (isNaN(x) || isNaN(y)) {
@@ -511,11 +1305,268 @@
 
   function copyResult() {
     const text = document.getElementById('mapsFormatText').innerText;
-    navigator.clipboard.writeText(text).then(() => {
-      const copyBtn = document.getElementById('copyBtn');
-      copyBtn.innerText = "已複製！";
-      setTimeout(() => { copyBtn.innerText = "一鍵複製格式"; }, 2000);
+    copyWithFeedback(text, document.getElementById('copyBtn'), '已複製！');
+  }
+
+  // ==================== 分頁 2：六欄坐標雙向互轉 ====================
+  const BIDIR_FIELDS = {
+    twd97: ['bidirTwd97E', 'bidirTwd97N'],
+    twd67: ['bidirTwd67E', 'bidirTwd67N'],
+    wgs84: ['bidirLon', 'bidirLat']
+  };
+
+  const BIDIR_BLOCKS = {
+    twd97: 'blockTwd97',
+    twd67: 'blockTwd67',
+    wgs84: 'blockWgs84'
+  };
+
+  function setBlockStates(source, hasResult) {
+    Object.keys(BIDIR_BLOCKS).forEach((key) => {
+      const el = document.getElementById(BIDIR_BLOCKS[key]);
+      el.classList.toggle('is-source', key === source);
+      el.classList.toggle('is-filled', hasResult && key !== source);
     });
+  }
+
+  function updateBidirSummary(hasResult, lonVal, latVal) {
+    const preview = document.getElementById('bidirExcelPreview');
+    const mapsBtn = document.getElementById('bidirMapsBtn');
+
+    if (!hasResult) {
+      preview.innerText = '請於上方任一坐標組輸入數值...';
+      mapsBtn.classList.add('disabled');
+      mapsBtn.href = '#';
+      return;
+    }
+
+    const vals = [
+      document.getElementById('bidirTwd97E').value.trim(),
+      document.getElementById('bidirTwd97N').value.trim(),
+      document.getElementById('bidirTwd67E').value.trim(),
+      document.getElementById('bidirTwd67N').value.trim(),
+      document.getElementById('bidirLon').value.trim(),
+      document.getElementById('bidirLat').value.trim()
+    ];
+
+    preview.innerText = vals.join('  |  ');
+    mapsBtn.href = `https://www.google.com/maps?q=${latVal.toFixed(6)},${lonVal.toFixed(5)}`;
+    mapsBtn.classList.remove('disabled');
+  }
+
+  function onBidirInput(source) {
+    activeBidirSource = source;
+    const [id1, id2] = BIDIR_FIELDS[source];
+    const v1 = parseCleanNumber(document.getElementById(id1).value);
+    const v2 = parseCleanNumber(document.getElementById(id2).value);
+
+    // 清空其他兩組待重算
+    const clearOthers = () => {
+      Object.keys(BIDIR_FIELDS).forEach((key) => {
+        if (key !== source) {
+          document.getElementById(BIDIR_FIELDS[key][0]).value = '';
+          document.getElementById(BIDIR_FIELDS[key][1]).value = '';
+        }
+      });
+    };
+
+    if (isNaN(v1) || isNaN(v2)) {
+      clearOthers();
+      const anyTyped = document.getElementById(id1).value.trim() !== '' || document.getElementById(id2).value.trim() !== '';
+      setBlockStates(anyTyped ? source : null, false);
+      updateBidirSummary(false);
+      return;
+    }
+
+    let x97, y97, x67, y67, lon, lat;
+
+    if (source === 'twd97') {
+      x97 = v1;
+      y97 = v2;
+      const p67 = twd97ToTwd67(x97, y97);
+      x67 = p67.x;
+      y67 = p67.y;
+      const wgs = twd97ToWgs84Num(x97, y97);
+      lon = wgs.lon;
+      lat = wgs.lat;
+
+      document.getElementById('bidirTwd67E').value = formatTm2(x67);
+      document.getElementById('bidirTwd67N').value = formatTm2(y67);
+      document.getElementById('bidirLon').value = lon.toFixed(5);
+      document.getElementById('bidirLat').value = lat.toFixed(6);
+    } else if (source === 'twd67') {
+      x67 = v1;
+      y67 = v2;
+      const p97 = twd67ToTwd97(x67, y67);
+      x97 = p97.x;
+      y97 = p97.y;
+      const wgs = twd97ToWgs84Num(x97, y97);
+      lon = wgs.lon;
+      lat = wgs.lat;
+
+      document.getElementById('bidirTwd97E').value = formatTm2(x97);
+      document.getElementById('bidirTwd97N').value = formatTm2(y97);
+      document.getElementById('bidirLon').value = lon.toFixed(5);
+      document.getElementById('bidirLat').value = lat.toFixed(6);
+    } else if (source === 'wgs84') {
+      lon = v1;
+      lat = v2;
+      const p97 = wgs84ToTwd97(lon, lat);
+      x97 = p97.x;
+      y97 = p97.y;
+      const p67 = twd97ToTwd67(x97, y97);
+      x67 = p67.x;
+      y67 = p67.y;
+
+      document.getElementById('bidirTwd97E').value = formatTm2(x97);
+      document.getElementById('bidirTwd97N').value = formatTm2(y97);
+      document.getElementById('bidirTwd67E').value = formatTm2(x67);
+      document.getElementById('bidirTwd67N').value = formatTm2(y67);
+    }
+
+    setBlockStates(source, true);
+    updateBidirSummary(true, lon, lat);
+  }
+
+  // 支援從 Excel 複製兩欄（如 "263378\t2752707"）直接貼上自動分欄
+  function handlePairPaste(e, source) {
+    const pasted = (e.clipboardData || window.clipboardData).getData('text');
+    if (!pasted) return;
+    const firstLine = pasted.trim().split(/\r?\n/)[0];
+    const parts = firstLine.trim().split(/[\t,\s]+/).filter(Boolean);
+    if (parts.length >= 2) {
+      const n1 = parseCleanNumber(parts[0]);
+      const n2 = parseCleanNumber(parts[1]);
+      if (!isNaN(n1) && !isNaN(n2)) {
+        e.preventDefault();
+        const [id1, id2] = BIDIR_FIELDS[source];
+        document.getElementById(id1).value = parts[0].replace(/,/g, '');
+        document.getElementById(id2).value = parts[1].replace(/,/g, '');
+        onBidirInput(source);
+      }
+    }
+  }
+
+  function onPrecisionChange() {
+    if (activeBidirSource) {
+      onBidirInput(activeBidirSource);
+    }
+    if (document.getElementById('batchInput').value.trim() !== '') {
+      runBatchConvert();
+    }
+  }
+
+  function clearBidirFields() {
+    activeBidirSource = null;
+    Object.values(BIDIR_FIELDS).flat().forEach((id) => {
+      document.getElementById(id).value = '';
+    });
+    setBlockStates(null, false);
+    updateBidirSummary(false);
+  }
+
+  function copyPair(source, btn) {
+    const [id1, id2] = BIDIR_FIELDS[source];
+    const v1 = document.getElementById(id1).value.trim();
+    const v2 = document.getElementById(id2).value.trim();
+    if (!v1 || !v2) return;
+    copyWithFeedback(`${v1}\t${v2}`, btn, '已複製！');
+  }
+
+  function copyAllSixColumns() {
+    const vals = [
+      document.getElementById('bidirTwd97E').value.trim(),
+      document.getElementById('bidirTwd97N').value.trim(),
+      document.getElementById('bidirTwd67E').value.trim(),
+      document.getElementById('bidirTwd67N').value.trim(),
+      document.getElementById('bidirLon').value.trim(),
+      document.getElementById('bidirLat').value.trim()
+    ];
+    if (vals.some((v) => v === '')) return;
+    copyWithFeedback(vals.join('\t'), document.getElementById('copyAllSixBtn'), '已複製 6 欄！');
+  }
+
+  // ==================== 分頁 2 子模式：Excel 多筆批次轉換 ====================
+  function runBatchConvert() {
+    const raw = document.getElementById('batchInput').value;
+    const source = document.getElementById('batchSourceType').value;
+    const lines = raw.split(/\r?\n/);
+    const rows = [];
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      const parts = trimmed.split(/[\t,\s]+/).filter(Boolean);
+      if (parts.length < 2) continue;
+
+      const v1 = parseCleanNumber(parts[0]);
+      const v2 = parseCleanNumber(parts[1]);
+      if (isNaN(v1) || isNaN(v2)) continue; // 自動略過標題列
+
+      let x97, y97, x67, y67, lon, lat;
+      if (source === 'twd97') {
+        x97 = v1; y97 = v2;
+        const p67 = twd97ToTwd67(x97, y97);
+        x67 = p67.x; y67 = p67.y;
+        const wgs = twd97ToWgs84Num(x97, y97);
+        lon = wgs.lon; lat = wgs.lat;
+      } else if (source === 'twd67') {
+        x67 = v1; y67 = v2;
+        const p97 = twd67ToTwd97(x67, y67);
+        x97 = p97.x; y97 = p97.y;
+        const wgs = twd97ToWgs84Num(x97, y97);
+        lon = wgs.lon; lat = wgs.lat;
+      } else {
+        lon = v1; lat = v2;
+        const p97 = wgs84ToTwd97(lon, lat);
+        x97 = p97.x; y97 = p97.y;
+        const p67 = twd97ToTwd67(x97, y97);
+        x67 = p67.x; y67 = p67.y;
+      }
+
+      rows.push([
+        source === 'twd97' ? parts[0].replace(/,/g, '') : formatTm2(x97),
+        source === 'twd97' ? parts[1].replace(/,/g, '') : formatTm2(y97),
+        source === 'twd67' ? parts[0].replace(/,/g, '') : formatTm2(x67),
+        source === 'twd67' ? parts[1].replace(/,/g, '') : formatTm2(y67),
+        lon.toFixed(5),
+        lat.toFixed(6)
+      ]);
+    }
+
+    lastBatchRows = rows;
+    const tbody = document.getElementById('batchTableBody');
+    const wrap = document.getElementById('batchTableWrap');
+    const meta = document.getElementById('batchMeta');
+
+    if (rows.length === 0) {
+      tbody.innerHTML = '';
+      wrap.style.display = 'none';
+      meta.style.display = 'none';
+      return;
+    }
+
+    tbody.innerHTML = rows.map((r) =>
+      `<tr>${r.map((cell) => `<td>${cell}</td>`).join('')}</tr>`
+    ).join('');
+
+    document.getElementById('batchCountText').innerText = `共轉換 ${rows.length} 筆`;
+    wrap.style.display = 'block';
+    meta.style.display = 'flex';
+  }
+
+  function copyBatchResult(includeHeader) {
+    if (lastBatchRows.length === 0) return;
+    const header = ['TWD97_E', 'TWD97_N', 'TWD67_E', 'TWD67_N', '經度latitude', '緯度longitude'].join('\t');
+    const body = lastBatchRows.map((r) => r.join('\t')).join('\n');
+    const text = includeHeader ? `${header}\n${body}` : body;
+    const btn = document.getElementById(includeHeader ? 'copyBatchWithHeaderBtn' : 'copyBatchNoHeaderBtn');
+    copyWithFeedback(text, btn, '已複製！');
+  }
+
+  function clearBatch() {
+    document.getElementById('batchInput').value = '';
+    runBatchConvert();
   }
 </script>
 
