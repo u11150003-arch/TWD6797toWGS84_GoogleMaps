@@ -232,7 +232,8 @@
       transition: border-color 0.2s, background-color 0.2s;
     }
 
-    .ocr-dropzone:hover {
+    .ocr-dropzone:hover,
+    .ocr-dropzone.drag-over {
       border-color: var(--brand-600);
       background: var(--brand-50);
     }
@@ -255,11 +256,27 @@
     }
 
     #ocrStatus {
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--amber-600);
       margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: var(--amber-50);
+      border: 1px solid #fde68a;
       font-weight: 600;
       display: none;
+    }
+
+    #ocrStatus.status-ok {
+      color: #065f46;
+      background: var(--emerald-50);
+      border-color: var(--emerald-200);
+    }
+
+    #ocrStatus.status-err {
+      color: #991b1b;
+      background: #fef2f2;
+      border-color: #fecaca;
     }
 
     .preview-box {
@@ -279,34 +296,102 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
-    .preview-replace {
-      font-size: 11.5px;
-      color: var(--brand-600);
+    .preview-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .btn-preview-ctrl {
+      appearance: none;
+      border: 1px solid var(--brand-200);
+      background: #ffffff;
+      color: var(--brand-700);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 5px;
       cursor: pointer;
-      text-decoration: underline;
+      transition: all 0.15s ease;
+    }
+
+    .btn-preview-ctrl:hover {
+      background: var(--brand-100);
+    }
+
+    .btn-preview-ctrl.active {
+      background: var(--brand-600);
+      color: #ffffff;
+      border-color: var(--brand-600);
     }
 
     .preview-img-wrap {
       background: #ffffff;
       border: 1px solid #93c5fd;
-      padding: 10px;
+      padding: 12px;
       border-radius: 6px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      overflow-x: auto;
+      text-align: center;
+      overflow: auto;
+      max-height: 380px;
     }
 
     .preview-img-wrap img {
+      display: inline-block;
+      vertical-align: middle;
       max-width: 100%;
       height: auto;
-      transform: scale(1.6);
-      transform-origin: center;
-      margin: 10px 0;
+      border-radius: 4px;
+      cursor: zoom-in;
       image-rendering: -webkit-optimize-contrast;
       image-rendering: crisp-edges;
+    }
+
+    .preview-img-wrap img.is-zoomed {
+      max-width: none;
+    }
+
+    .preview-meta {
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Fullscreen Lightbox for Screenshot Inspection */
+    .lightbox-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 9999;
+      cursor: zoom-out;
+    }
+
+    .lightbox-overlay.open {
+      display: flex;
+    }
+
+    .lightbox-overlay img {
+      max-width: 95vw;
+      max-height: 90vh;
+      background: #ffffff;
+      padding: 8px;
+      border-radius: 10px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      image-rendering: -webkit-optimize-contrast;
     }
 
     .btn-primary {
@@ -469,7 +554,7 @@
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
     }
 
     .submode-switch {
@@ -499,19 +584,34 @@
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
     }
 
-    .precision-control {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
+    .precision-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+
+    .precision-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .precision-item label {
+      margin: 0;
+      font-size: 11.5px;
       color: var(--text-secondary);
       font-weight: 600;
     }
 
-    .precision-control select {
-      width: auto;
-      padding: 5px 9px;
-      font-size: 12px;
+    .precision-item select {
+      width: 100%;
+      padding: 6px 9px;
+      font-size: 12.5px;
       border-radius: 6px;
     }
 
@@ -726,7 +826,8 @@
         padding: 18px 16px 20px;
       }
       .row,
-      .coord-grid {
+      .coord-grid,
+      .precision-bar {
         grid-template-columns: 1fr;
       }
       .tab-btn {
@@ -765,20 +866,31 @@
     </div>
 
     <div class="ocr-dropzone" id="dropArea" onclick="document.getElementById('fileInput').click()">
-      <p>📷 <span class="highlight">點此選擇截圖</span> 或直接按 <span class="highlight">Ctrl + V</span> 貼上</p>
-      <p class="sub-hint">支援 ArcMap 截圖（公尺坐標或經緯度皆可）自動辨識與放大核對</p>
-      <div id="ocrStatus">正在辨識圖片坐標中，請稍候...</div>
+      <p>📷 <span class="highlight">點此選擇截圖</span>、拖曳圖片至此，或直接按 <span class="highlight">Ctrl + V</span> 貼上</p>
+      <p class="sub-hint">貼上後將立即顯示完整截圖預覽，支援 ArcMap 公尺坐標與經緯度自動辨識</p>
       <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleFileSelect(event)">
     </div>
 
     <div class="preview-box" id="previewBox">
       <div class="preview-title">
-        <span>📷 原始截圖對照（核對數值是否精確）</span>
-        <span class="preview-replace" onclick="document.getElementById('fileInput').click()">更換截圖</span>
+        <span>📷 貼上截圖預覽（點擊圖片可全螢幕放大核對）</span>
+        <div class="preview-controls">
+          <button type="button" class="btn-preview-ctrl" id="zoomFitBtn" onclick="setPreviewZoom('fit')">適合</button>
+          <button type="button" class="btn-preview-ctrl" id="zoom16Btn" onclick="setPreviewZoom(1.6)">1.6×</button>
+          <button type="button" class="btn-preview-ctrl" id="zoom22Btn" onclick="setPreviewZoom(2.2)">2.2×</button>
+          <button type="button" class="btn-preview-ctrl" onclick="openLightbox()">🔍 放大</button>
+          <button type="button" class="btn-preview-ctrl" onclick="document.getElementById('fileInput').click()">更換</button>
+          <button type="button" class="btn-preview-ctrl" onclick="clearPreviewImage()">清除</button>
+        </div>
       </div>
       <div class="preview-img-wrap">
-        <img id="previewImg" src="" alt="原始截圖">
+        <img id="previewImg" src="" alt="貼上之原始截圖" onclick="openLightbox()">
       </div>
+      <div class="preview-meta">
+        <span id="previewDims">圖片載入中...</span>
+        <span>點擊圖片可放大檢視細節</span>
+      </div>
+      <div id="ocrStatus">正在辨識圖片坐標中，請稍候...</div>
     </div>
 
     <div class="row">
@@ -827,13 +939,49 @@
         <button type="button" class="submode-btn active" id="subBtnSingle" onclick="switchBidirMode('single')">單筆即時自動填入</button>
         <button type="button" class="submode-btn" id="subBtnBatch" onclick="switchBidirMode('batch')">Excel 多筆批次轉換</button>
       </div>
+    </div>
 
-      <div class="precision-control">
-        <label for="tm2Precision" style="margin:0; font-size:12px;">平面坐標位數</label>
+    <div class="precision-bar" aria-label="小數位數設定">
+      <div class="precision-item">
+        <label for="tm2Precision">平面坐標 (E / N)</label>
         <select id="tm2Precision" onchange="onPrecisionChange()">
-          <option value="0" selected>整數 (0碼)</option>
+          <option value="0" selected>整數 (0 碼)</option>
+          <option value="1">小數 1 碼</option>
           <option value="2">小數 2 碼</option>
           <option value="3">小數 3 碼</option>
+          <option value="4">小數 4 碼</option>
+        </select>
+      </div>
+      <div class="precision-item">
+        <label for="lonPrecision">經度小數位數</label>
+        <select id="lonPrecision" onchange="onPrecisionChange()">
+          <option value="0">0 碼 (整數)</option>
+          <option value="1">小數 1 碼</option>
+          <option value="2">小數 2 碼</option>
+          <option value="3">小數 3 碼</option>
+          <option value="4">小數 4 碼</option>
+          <option value="5" selected>小數 5 碼 (預設)</option>
+          <option value="6">小數 6 碼</option>
+          <option value="7">小數 7 碼</option>
+          <option value="8">小數 8 碼</option>
+          <option value="9">小數 9 碼</option>
+          <option value="10">小數 10 碼</option>
+        </select>
+      </div>
+      <div class="precision-item">
+        <label for="latPrecision">緯度小數位數</label>
+        <select id="latPrecision" onchange="onPrecisionChange()">
+          <option value="0">0 碼 (整數)</option>
+          <option value="1">小數 1 碼</option>
+          <option value="2">小數 2 碼</option>
+          <option value="3">小數 3 碼</option>
+          <option value="4">小數 4 碼</option>
+          <option value="5">小數 5 碼</option>
+          <option value="6" selected>小數 6 碼 (預設)</option>
+          <option value="7">小數 7 碼</option>
+          <option value="8">小數 8 碼</option>
+          <option value="9">小數 9 碼</option>
+          <option value="10">小數 10 碼</option>
         </select>
       </div>
     </div>
@@ -842,7 +990,7 @@
     <div id="bidirSinglePanel" class="submode-panel active">
       <div class="hint-banner">
         <span>💡</span>
-        <span>輸入任意一組坐標（支援直接從 Excel 複製兩欄貼上），其餘四欄將自動換算填入。經度固定小數 5 碼、緯度固定小數 6 碼。</span>
+        <span>輸入任意一組坐標（支援直接從 Excel 複製兩欄貼上），其餘四欄即時自動換算；上方可自由指定平面坐標、經度與緯度的小數位數。</span>
       </div>
 
       <!-- 1. TWD97 -->
@@ -904,11 +1052,11 @@
         </div>
         <div class="row">
           <div class="form-group">
-            <label for="bidirLon">經度latitude <span class="label-badge">小數點後5碼</span></label>
+            <label for="bidirLon">經度latitude <span class="label-badge" id="lonBadge">小數點後5碼</span></label>
             <input type="text" id="bidirLon" placeholder="例: 121.13241" oninput="onBidirInput('wgs84')" onpaste="handlePairPaste(event, 'wgs84')">
           </div>
           <div class="form-group">
-            <label for="bidirLat">緯度longitude <span class="label-badge">小數點後6碼</span></label>
+            <label for="bidirLat">緯度longitude <span class="label-badge" id="latBadge">小數點後6碼</span></label>
             <input type="text" id="bidirLat" placeholder="例: 24.881934" oninput="onBidirInput('wgs84')" onpaste="handlePairPaste(event, 'wgs84')">
           </div>
         </div>
@@ -971,11 +1119,18 @@
   </section>
 </main>
 
+<!-- 全螢幕截圖放大檢視 -->
+<div class="lightbox-overlay" id="lightboxOverlay" onclick="closeLightbox()" role="dialog" aria-modal="true" aria-label="截圖放大檢視">
+  <img id="lightboxImg" src="" alt="截圖放大檢視">
+</div>
+
 <script>
   // ==================== 狀態管理與分頁切換 ====================
   let activeTab = 'map';
   let activeBidirSource = null; // 'twd97' | 'twd67' | 'wgs84' | null
   let lastBatchRows = [];
+  let previewZoomMode = 'auto'; // 'auto' | 'fit' | 1.6 | 2.2
+  let currentPreviewDataUrl = '';
 
   function switchTab(tabName) {
     activeTab = tabName;
@@ -1121,9 +1276,42 @@
     return parseFloat(cleaned);
   }
 
-  function formatTm2(val) {
-    const decimals = parseInt(document.getElementById('tm2Precision').value, 10) || 0;
+  function getTm2Decimals() {
+    const v = parseInt(document.getElementById('tm2Precision').value, 10);
+    return Number.isNaN(v) ? 0 : v;
+  }
+
+  function getLonDecimals() {
+    const v = parseInt(document.getElementById('lonPrecision').value, 10);
+    return Number.isNaN(v) ? 5 : v;
+  }
+
+  function getLatDecimals() {
+    const v = parseInt(document.getElementById('latPrecision').value, 10);
+    return Number.isNaN(v) ? 6 : v;
+  }
+
+  function formatByDecimals(val, decimals) {
     return decimals === 0 ? String(Math.round(val)) : val.toFixed(decimals);
+  }
+
+  function formatTm2(val) {
+    return formatByDecimals(val, getTm2Decimals());
+  }
+
+  function formatLon(val) {
+    return formatByDecimals(val, getLonDecimals());
+  }
+
+  function formatLat(val) {
+    return formatByDecimals(val, getLatDecimals());
+  }
+
+  function updatePrecisionBadges() {
+    const lonDec = getLonDecimals();
+    const latDec = getLatDecimals();
+    document.getElementById('lonBadge').innerText = lonDec === 0 ? '整數' : `小數點後${lonDec}碼`;
+    document.getElementById('latBadge').innerText = latDec === 0 ? '整數' : `小數點後${latDec}碼`;
   }
 
   function copyWithFeedback(text, btn, doneLabel) {
@@ -1152,29 +1340,152 @@
     convertCoordinates();
   }
 
-  window.addEventListener('paste', function(e) {
-    if (activeTab !== 'map') return;
-    const items = (e.clipboardData || window.clipboardData).items;
-    if (!items) return;
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].type.indexOf('image') !== -1) {
-        processImage(items[i].getAsFile());
-        break;
+  function extractImageFromClipboard(clipboardData) {
+    if (!clipboardData) return null;
+    if (clipboardData.items) {
+      for (let i = 0; i < clipboardData.items.length; i++) {
+        const item = clipboardData.items[i];
+        if (item.type && item.type.indexOf('image') !== -1) {
+          const f = item.getAsFile();
+          if (f) return f;
+        }
+      }
+      for (let i = 0; i < clipboardData.items.length; i++) {
+        const item = clipboardData.items[i];
+        if (item.kind === 'file') {
+          const f = item.getAsFile();
+          if (f && (!f.type || f.type.indexOf('image') !== -1)) return f;
+        }
       }
     }
+    if (clipboardData.files && clipboardData.files.length > 0) {
+      for (let i = 0; i < clipboardData.files.length; i++) {
+        const f = clipboardData.files[i];
+        if (f.type.indexOf('image') !== -1 || /\.(png|jpe?g|webp|bmp|gif)$/i.test(f.name || '')) {
+          return f;
+        }
+      }
+    }
+    return null;
+  }
+
+  document.addEventListener('paste', function(e) {
+    if (activeTab !== 'map') return;
+    const imgFile = extractImageFromClipboard(e.clipboardData || window.clipboardData);
+    if (imgFile) {
+      e.preventDefault();
+      processImage(imgFile);
+    }
   });
+
+  // 支援拖曳圖片至上傳框
+  (function setupDropzone() {
+    const dropArea = document.getElementById('dropArea');
+    ['dragenter', 'dragover'].forEach((evt) => {
+      dropArea.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropArea.classList.add('drag-over');
+      });
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      dropArea.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropArea.classList.remove('drag-over');
+      });
+    });
+    dropArea.addEventListener('drop', (e) => {
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length > 0) {
+        processImage(files[0]);
+      }
+    });
+  })();
 
   function handleFileSelect(e) {
     if (e.target.files.length > 0) {
       processImage(e.target.files[0]);
+      e.target.value = '';
     }
   }
 
-  function preprocessImage(file) {
-    return new Promise((resolve) => {
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function applyPreviewZoom(mode) {
+    const img = document.getElementById('previewImg');
+    if (!img || !img.naturalWidth) return;
+
+    let effective = mode;
+    if (mode === 'auto') {
+      // 小張坐標截圖自動 1.6x 放大顯示；大張照片/截圖自動適合寬度完整顯示不裁切
+      effective = (img.naturalWidth < 400 && img.naturalHeight < 120) ? 1.6 : 'fit';
+    }
+
+    if (effective === 'fit') {
+      img.classList.remove('is-zoomed');
+      img.style.width = '';
+      img.style.height = 'auto';
+    } else {
+      img.classList.add('is-zoomed');
+      img.style.width = `${Math.round(img.naturalWidth * effective)}px`;
+      img.style.height = 'auto';
+    }
+
+    document.getElementById('zoomFitBtn').classList.toggle('active', effective === 'fit');
+    document.getElementById('zoom16Btn').classList.toggle('active', effective === 1.6);
+    document.getElementById('zoom22Btn').classList.toggle('active', effective === 2.2);
+  }
+
+  function setPreviewZoom(mode) {
+    previewZoomMode = mode;
+    applyPreviewZoom(mode);
+  }
+
+  function openLightbox() {
+    if (!currentPreviewDataUrl) return;
+    document.getElementById('lightboxImg').src = currentPreviewDataUrl;
+    document.getElementById('lightboxOverlay').classList.add('open');
+  }
+
+  function closeLightbox() {
+    document.getElementById('lightboxOverlay').classList.remove('open');
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeLightbox();
+  });
+
+  function clearPreviewImage() {
+    currentPreviewDataUrl = '';
+    const img = document.getElementById('previewImg');
+    img.src = '';
+    img.style.width = '';
+    document.getElementById('previewBox').style.display = 'none';
+    const statusDiv = document.getElementById('ocrStatus');
+    statusDiv.style.display = 'none';
+    statusDiv.className = '';
+  }
+
+  function setOcrStatus(text, type) {
+    const statusDiv = document.getElementById('ocrStatus');
+    statusDiv.style.display = 'block';
+    statusDiv.className = type === 'ok' ? 'status-ok' : (type === 'err' ? 'status-err' : '');
+    statusDiv.innerText = text;
+  }
+
+  function preprocessImageFromDataUrl(dataUrl) {
+    return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => {
-        const scale = 4;
+        const scale = img.width > 900 ? 2 : 4;
         const canvas = document.createElement('canvas');
         canvas.width = img.width * scale;
         canvas.height = img.height * scale;
@@ -1192,23 +1503,37 @@
         ctx.putImageData(imgData, 0, 0);
         resolve(canvas.toDataURL('image/png'));
       };
-      img.src = URL.createObjectURL(file);
+      img.onerror = reject;
+      img.src = dataUrl;
     });
   }
 
   async function processImage(file) {
-    const statusDiv = document.getElementById('ocrStatus');
     const previewBox = document.getElementById('previewBox');
     const previewImg = document.getElementById('previewImg');
+    const previewDims = document.getElementById('previewDims');
 
-    previewImg.src = URL.createObjectURL(file);
     previewBox.style.display = 'block';
+    previewDims.innerText = '圖片載入中...';
+    setOcrStatus('🔍 正在精確辨識字形與小數點...', 'loading');
 
-    statusDiv.style.display = 'block';
-    statusDiv.innerText = "🔍 正在精確辨識字形與小數點...";
+    let dataUrl = '';
+    try {
+      dataUrl = await readFileAsDataUrl(file);
+    } catch (_) {
+      dataUrl = URL.createObjectURL(file);
+    }
+
+    currentPreviewDataUrl = dataUrl;
+    previewZoomMode = 'auto';
+    previewImg.onload = () => {
+      previewDims.innerText = `圖片尺寸：${previewImg.naturalWidth} × ${previewImg.naturalHeight} px`;
+      applyPreviewZoom(previewZoomMode);
+    };
+    previewImg.src = dataUrl;
 
     try {
-      const processedUrl = await preprocessImage(file);
+      const processedUrl = await preprocessImageFromDataUrl(dataUrl);
       const worker = await Tesseract.createWorker();
       await worker.loadLanguage('eng');
       await worker.initialize('eng');
@@ -1242,7 +1567,7 @@
           updateLabels();
           document.getElementById('coordX').value = v1;
           document.getElementById('coordY').value = v2;
-          statusDiv.innerHTML = "✅ 自動識別為 WGS84 經緯度！請核對上方圖片。";
+          setOcrStatus('✅ 自動識別為 WGS84 經緯度！請核對上方截圖確認數值。', 'ok');
           convertCoordinates();
           return;
         }
@@ -1263,13 +1588,13 @@
 
         document.getElementById('coordX').value = parsedX;
         document.getElementById('coordY').value = parsedY;
-        statusDiv.innerHTML = "✅ 辨識完成！請比對上方圖片確認數值。";
+        setOcrStatus('✅ 辨識完成！請核對上方截圖確認數值。', 'ok');
         convertCoordinates();
       } else {
-        statusDiv.innerHTML = "⚠️ 辨識可能不完整，請手動確認填入。";
+        setOcrStatus('⚠️ 辨識可能不完整，請對照上方截圖手動確認填入。', 'loading');
       }
     } catch (err) {
-      statusDiv.innerText = "❌ 自動辨識受阻，請對照上方圖片手動輸入。";
+      setOcrStatus('❌ 自動辨識受阻，請對照上方截圖手動輸入。', 'err');
     }
   }
 
@@ -1350,7 +1675,7 @@
     ];
 
     preview.innerText = vals.join('  |  ');
-    mapsBtn.href = `https://www.google.com/maps?q=${latVal.toFixed(6)},${lonVal.toFixed(5)}`;
+    mapsBtn.href = `https://www.google.com/maps?q=${latVal.toFixed(7)},${lonVal.toFixed(7)}`;
     mapsBtn.classList.remove('disabled');
   }
 
@@ -1392,8 +1717,8 @@
 
       document.getElementById('bidirTwd67E').value = formatTm2(x67);
       document.getElementById('bidirTwd67N').value = formatTm2(y67);
-      document.getElementById('bidirLon').value = lon.toFixed(5);
-      document.getElementById('bidirLat').value = lat.toFixed(6);
+      document.getElementById('bidirLon').value = formatLon(lon);
+      document.getElementById('bidirLat').value = formatLat(lat);
     } else if (source === 'twd67') {
       x67 = v1;
       y67 = v2;
@@ -1406,8 +1731,8 @@
 
       document.getElementById('bidirTwd97E').value = formatTm2(x97);
       document.getElementById('bidirTwd97N').value = formatTm2(y97);
-      document.getElementById('bidirLon').value = lon.toFixed(5);
-      document.getElementById('bidirLat').value = lat.toFixed(6);
+      document.getElementById('bidirLon').value = formatLon(lon);
+      document.getElementById('bidirLat').value = formatLat(lat);
     } else if (source === 'wgs84') {
       lon = v1;
       lat = v2;
@@ -1448,6 +1773,13 @@
   }
 
   function onPrecisionChange() {
+    updatePrecisionBadges();
+    try {
+      localStorage.setItem('twcoord_tm2_dec', String(getTm2Decimals()));
+      localStorage.setItem('twcoord_lon_dec', String(getLonDecimals()));
+      localStorage.setItem('twcoord_lat_dec', String(getLatDecimals()));
+    } catch (_) {}
+
     if (activeBidirSource) {
       onBidirInput(activeBidirSource);
     }
@@ -1529,8 +1861,8 @@
         source === 'twd97' ? parts[1].replace(/,/g, '') : formatTm2(y97),
         source === 'twd67' ? parts[0].replace(/,/g, '') : formatTm2(x67),
         source === 'twd67' ? parts[1].replace(/,/g, '') : formatTm2(y67),
-        lon.toFixed(5),
-        lat.toFixed(6)
+        formatLon(lon),
+        formatLat(lat)
       ]);
     }
 
@@ -1568,6 +1900,19 @@
     document.getElementById('batchInput').value = '';
     runBatchConvert();
   }
+
+  // 初始化載入儲存的小數位數偏好
+  (function initPrecisionSettings() {
+    try {
+      const savedTm2 = localStorage.getItem('twcoord_tm2_dec');
+      const savedLon = localStorage.getItem('twcoord_lon_dec');
+      const savedLat = localStorage.getItem('twcoord_lat_dec');
+      if (savedTm2 !== null) document.getElementById('tm2Precision').value = savedTm2;
+      if (savedLon !== null) document.getElementById('lonPrecision').value = savedLon;
+      if (savedLat !== null) document.getElementById('latPrecision').value = savedLat;
+    } catch (_) {}
+    updatePrecisionBadges();
+  })();
 </script>
 
 </body>
